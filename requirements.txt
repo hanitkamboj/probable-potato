@@ -1,0 +1,8 @@
+# StreamAI — dependencies
+# ffmpeg is required on PATH (Kaggle/Colab ship it; imageio-ffmpeg auto-configures a fallback).
+flask>=2.2
+requests>=2.28
+Pillow>=9.0
+gradio>=3.40
+yt-dlp>=2024.1.1
+spotdl>=4.2

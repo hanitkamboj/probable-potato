@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local streamai data (songs/artwork/scenes/logs) lives OUTSIDE the repo
+# (in /kaggle/working, /content, or ~/streamai), but ignore if it ever lands here.
+.streamai/
+audio/
+artwork/
+scenes/
+cache/
+logs/
+ai_workspace/
+settings.json
+playlist.csv
+playlist_state.json
+
+# OS / editors
+.DS_Store

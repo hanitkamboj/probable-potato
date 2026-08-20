@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>StreamAI — Live Studio Admin</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#141a26;--panel2:#1a2233;--line:#26304a;--txt:#e7ecf5;--mut:#8b96ad;--acc:#4f8cff;--ok:#2dd4a7;--warn:#f5b942;--err:#ff5d5d;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:16px;padding:14px 22px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  .pill{font-size:12px;background:var(--panel2);border:1px solid var(--line);padding:3px 10px;border-radius:20px;color:var(--mut)}
+  .env{color:var(--acc)}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  nav button{background:transparent;color:var(--mut);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+  nav button.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+  main{padding:20px 22px;max-width:1200px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+  .big{font-size:26px;font-weight:800}
+  .dim{color:var(--mut);font-size:12px}
+  .bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:8px 0}
+  .bar>div{height:100%;background:var(--acc);border-radius:6px;transition:width .4s}
+  .bar.g>div{background:var(--ok)}
+  .bar.w>div{background:var(--warn)}
+  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px 12px;font-size:14px;margin:4px 0}
+  label{font-size:12px;color:var(--mut);display:block;margin-top:10px}
+  button.btn{background:var(--acc);color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+  button.btn.green{background:var(--ok);color:#062}
+  button.btn.red{background:var(--err)}
+  button.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-size:11px;text-transform:uppercase}
+  .tag{font-size:11px;padding:2px 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+  .tag.ready{background:#073a2f;color:var(--ok);border-color:transparent}
+  .tag.downloading{background:#3a2f07;color:var(--warn)}
+  .tag.failed{background:#3a0b0b;color:var(--err)}
+  .status-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .dot{width:10px;height:10px;border-radius:50%;background:#555;display:inline-block}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.err{background:var(--err)}
+  .hidden{display:none}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:800px){.two{grid-template-columns:1fr}}
+  #chat{display:grid;grid-template-columns:1fr 320px;gap:14px;height:72vh}
+  @media(max-width:900px){#chat{grid-template-columns:1fr}}
+  #chatlog{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5;white-space:pre-wrap}
+  .msg.user{align-self:flex-end;background:var(--acc);color:#fff}
+  .msg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+  .msg.tool{font-size:12px;color:var(--mut);align-self:center;background:transparent}
+  .msg.err{background:var(--panel2);border:1px solid var(--err);color:var(--err)}
+  .chatinput{display:flex;gap:8px;padding:10px 0}
+  #workspace{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  #workspace .head{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
+  #wstree{overflow-y:auto;flex:1;padding:8px}
+  .file{display:flex;justify-content:space-between;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;align-items:center}
+  .file:hover{background:var(--panel2)}
+  .file .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .sz{color:var(--mut);font-size:11px}
+  #fileview{flex:1;padding:10px;overflow:auto;display:none}
+  pre{font-size:12px;white-space:pre-wrap;word-break:break-all}
+  .row{display:flex;gap:8px;align-items:center}
+  .muted{color:var(--mut)}
+  code{background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:12px}
+  #sse{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 StreamAI · Live Studio</h1>
+  <span class="pill env" id="env">detecting…</span>
+  <span class="pill">💿 <span id="streamstat">idle</span></span>
+  <span class="pill">🔁 downloads <span id="dlpill">0/0</span></span>
+  <nav>
+    <button data-t="dash" class="active">Dashboard</button>
+    <button data-t="playlist">Playlist</button>
+    <button data-t="stream">Stream</button>
+    <button data-t="settings">Settings</button>
+    <button data-t="ai">AI Agent</button>
+  </nav>
+</header>
+<main>
+  <div id="authwrap" class="hidden"><p>Enter the admin password to unlock:</p>
+    <div class="row"><input id="pwd" type="password" placeholder="password"/><button class="btn" onclick="unlock()">Unlock</button></div></div>
+
+  <!-- Dashboard -->
+  <section data-v="dash">
+    <div class="grid">
+      <div class="card"><h3>Downloads progress</h3><div class="big" id="dlfrac">0 / 0</div>
+        <div class="bar"><div id="dlbar" style="width:0%"></div></div>
+        <div class="dim">failed: <span id="dlfail">0</span> · running: <span id="dlrun">0</span></div>
+        <div class="dim" id="dlcur"></div></div>
+      <div class="card"><h3>Stream</h3><div class="status-row"><span class="dot" id="sdot"></span>
+        <span class="big" id="stxt">stopped</span></div>
+        <div class="dim" id="serr"></div>
+        <div class="row" style="margin-top:10px"><button class="btn green" onclick="api('/api/stream/start')">Start</button>
+          <button class="btn red" onclick="api('/api/stream/stop')">Stop</button>
+          <button class="btn ghost" onclick="api('/api/stream/restart')">Restart</button></div></div>
+      <div class="card"><h3>Songs</h3><div class="big" id="songcount">0</div>
+        <div class="dim">in playlist</div><div class="dim">scenes ready: <span id="scenecount">0</span></div></div>
+      <div class="card"><h3>System</h3><div class="big"><span id="env2">-</span></div>
+        <div class="dim">CPU cores: <span id="cpuc">0</span></div><div class="dim" id="load"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Live log</h3><pre id="logpre" style="max-height:220px;overflow:auto;font-size:12px"></pre></div>
+  </section>
+
+  <!-- Playlist -->
+  <section data-v="playlist" class="hidden">
+    <div class="card"><h3>Upload playlist CSV</h3>
+      <p class="muted">Columns: <code>title</code>, <code>artist</code>, <code>source</code> (Spotify/YouTube URL or "Artist - Title"). It will replace the current list.</p>
+      <textarea id="csvbox" rows="6" placeholder="title,artist,source&#10;Blinding Lights,The Weeknd,https://open.spotify.com/track/...&#10;,..."></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="uploadCsv()">Upload &amp; replace</button>
+      <span class="dim">or</span><input id="addurl" placeholder="Spotify / YouTube URL or Artist - Title" style="flex:1"/>
+      <button class="btn ghost" onclick="addOne()">+ Add</button>
+      <button class="btn red" onclick="api('/api/clear')">Clear all</button></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Current playlist (<span id="plcount">0</span>)</h3>
+      <div style="margin-bottom:8px" class="row">
+        <button class="btn" onclick="downloadAll()">⬇ Download all (full songs, parallel)</button>
+        <button class="btn green" onclick="bakeAll()">🎨 Bake scenes</button>
+      </div>
+      <div style="overflow-x:auto"><table id="pltbl">
+        <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Source</th><th>Status</th><th></th></tr></thead><tbody></tbody>
+      </table></div></div>
+  </section>
+
+  <!-- Stream -->
+  <section data-v="stream" class="hidden">
+    <div class="two">
+      <div class="card"><h3>YouTube stream key</h3>
+        <p class="muted">Create a live stream on <code>studio.youtube.com</code> → copy the Stream key → paste here → Start.</p>
+        <label>Stream key</label><input id="skey" type="password" placeholder="xxxx-xxxx-xxxx-xxxx"/>
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="setKey()">Save key</button></div>
+        <div class="dim" style="margin-top:6px">RTMP URL: <code id="rtmp">rtmp://a.rtmp.youtube.com/live2</code></div>
+      </div>
+      <div class="card"><h3>Stream controls</h3>
+        <div class="status-row"><span class="dot" id="sdot2"></span><span class="big" id="stxt2">stopped</span></div>
+        <div class="dim" id="serr2"></div>
+        <div class="dim">encoder: <span id="senc">auto</span></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn green" onclick="api('/api/stream/start')">Start</button>
+          <button class="btn red" onclick="api('/api/stream/stop')">Stop</button>
+          <button class="btn ghost" onclick="api('/api/stream/restart')">Restart</button>
+        </div>
+        <div class="dim" id="scmd" style="margin-top:10px;word-break:break-all"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section data-v="settings" class="hidden">
+    <div class="card"><h3>Settings</h3>
+      <div class="two">
+        <div><label>Video resolution</label><input id="s_res"/>
+        <label>FPS</label><input id="s_fps" type="number"/>
+        <label>Video bitrate (kbps)</label><input id="s_vb" type="number"/>
+        <label>Audio bitrate (kbps)</label><input id="s_ab" type="number"/></div>
+        <div><label>Song duration (seconds)</label><input id="s_seg" type="number"/>
+        <label>Fade (seconds)</label><input id="s_fade" step="0.1" type="number"/>
+        <label>Background blur %</label><input id="s_blur" type="number"/>
+        <label>Download workers (parallel)</label><input id="s_workers" type="number"/></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="saveSettings()">Save settings</button>
+      <span class="dim">changes apply on next stream restart / download</span></div>
+    </div>
+  </section>
+
+  <!-- AI -->
+  <section data-v="ai" class="hidden">
+    <div class="card" style="margin-bottom:14px"><h3>AI agent setup</h3>
+      <div class="row"><label style="margin:0">OpenRouter API key</label></div>
+      <div class="row"><input id="aikey" type="password" placeholder="sk-or-v1-..." style="flex:1"/>
+        <button class="btn" onclick="setAiKey()">Save key</button>
+        <span class="dim" id="aikey_status"></span></div>
+      <div class="muted" style="margin-top:4px">Model: <code>openrouter/free</code>. The agent can edit files in its workspace, run shell, manage the playlist/CSV, and control the stream.</div>
+    </div>
+    <div id="chat">
+      <div><div id="chatlog"></div>
+        <div class="chatinput"><input id="chatmsg" placeholder="Ask the AI agent to do anything… e.g. 'add these songs and start the stream'" onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="btn" onclick="sendChat()">Send</button>
+          <button class="btn ghost" onclick="resetAgent()">↺</button></div></div>
+      <div id="workspace">
+        <div class="head"><span>AI Workspace files</span><span class="muted">side panel</span></div>
+        <div id="wstree"></div>
+        <div id="fileview"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOKEN = () => localStorage.getItem('streamai_token') || '';
+function api(url, method='GET', body){
+  return fetch(url,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+TOKEN()},
+    body: body?JSON.stringify(body):undefined}).then(r=>{
+      if(r.status===401){showAuth();throw new Error('unauthorized')}
+      return r.json().catch(()=>({}));
+  });
+}
+function showAuth(){document.getElementById('authwrap').classList.remove('hidden')}
+function unlock(){localStorage.setItem('streamai_token', document.getElementById('pwd').value);location.reload();}
+function tab(name){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.t===name));
+  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('hidden',s.dataset.v!==name));
+  if(name==='ai') loadWorkspace();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function hb(n){return n!=null?n.toLocaleString():0}
+let st={};
+async function poll(){
+  try{st=await api('/api/stats');}catch(e){return}
+  document.getElementById('env').textContent=st.env;
+  document.getElementById('env2').textContent=st.env;
+  const d=st.downloads||{};
+  document.getElementById('dlfrac').textContent=`${d.done||0} / ${d.total||0}`;
+  document.getElementById('dlpill').textContent=`${d.done||0}/${d.total||0}`;
+  const pct=d.total?((d.done+d.failed)/d.total*100):0;
+  document.getElementById('dlbar').style.width=pct+'%';
+  document.getElementById('dlfail').textContent=d.failed||0;
+  document.getElementById('dlrun').textContent=d.running||0;
+  document.getElementById('dlcur').textContent=(d.current||[]).slice(0,3).join(', ');
+  const s=st.stream||{};
+  const on=s.running;
+  document.querySelectorAll('#sdot,#sdot2').forEach(x=>{x.className='dot'+(on?' on':(s.last_error?' err':''))});
+  document.getElementById('stxt').textContent=on?'LIVE':'stopped';
+  document.getElementById('stxt2').textContent=on?'LIVE':'stopped';
+  document.getElementById('streamstat').textContent=on?'LIVE':'idle';
+  document.getElementById('serr').textContent=s.last_error||'';
+  document.getElementById('serr2').textContent=s.last_error||'';
+  document.getElementById('scmd').textContent=s.cmd||'';
+  document.getElementById('senc').textContent=s.encoder||'auto';
+  document.getElementById('songcount').textContent=st.playlist_count||0;
+  document.getElementById('scenecount').textContent=st.scenes_count||0;
+  document.getElementById('cpuc').textContent=st.cpu||0;
+  document.getElementById('load').textContent=st.load?('load: '+st.load.map(x=>x.toFixed(2)).join(' ')):'';
+  loadLog();
+}
+async function loadLog(){
+  try{const r=await fetch('/api/log');const j=await r.json();
+    document.getElementById('logpre').textContent=(j.log||'').split('\n').slice(-60).join('\n');}catch(e){}
+}
+// settings form
+function fillSettings(){
+  const s=st.settings||{};
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
+  set('s_res',(s.stream||{}).video_resolution);set('s_fps',(s.stream||{}).fps);
+  set('s_vb',(s.stream||{}).video_bitrate_k);set('s_ab',(s.stream||{}).audio_bitrate_k);
+  set('s_seg',(s.stream||{}).seg_duration_s);set('s_fade',(s.stream||{}).fade_s);
+  set('s_blur',(s.scene||{}).blur);set('s_workers',(s.downloads||{}).workers);
+  set('skey',(s.stream||{}).stream_key);
+}
+async function saveSettings(){
+  const patch={stream:{video_resolution:val('s_res'),fps:num('s_fps'),video_bitrate_k:num('s_vb'),
+    audio_bitrate_k:num('s_ab'),seg_duration_s:num('s_seg'),fade_s:num('s_fade')},
+    scene:{blur:num('s_blur')},downloads:{workers:num('s_workers')}};
+  await api('/api/settings','POST',patch);toast('saved');
+}
+const val=id=>document.getElementById(id).value, num=id=>parseFloat(document.getElementById(id).value||0);
+function setKey(){api('/api/set_key','POST',{stream_key:val('skey')}).then(()=>toast('stream key saved'))}
+function uploadCsv(){api('/api/upload_csv','POST',{csv:val('csvbox')}).then(()=>{toast('playlist replaced');refreshPl()})}
+function addOne(){const u=val('addurl').trim();if(!u)return;api('/api/add_songs','POST',{items:[{source:u}]}).then(()=>{document.getElementById('addurl').value='';refreshPl()})}
+function downloadAll(){api('/api/download','POST',{workers:(st.settings||{}).downloads?.workers||6}).then(()=>toast('download started (parallel)'))}
+function bakeAll(){api('/api/bake','POST').then(()=>toast('scene baking started'))}
+async function refreshPl(){
+  const j=await api('/api/playlist');const pl=j.playlist||[];
+  document.getElementById('plcount').textContent=pl.length;
+  const tb=document.querySelector('#pltbl tbody');tb.innerHTML='';
+  pl.forEach((r,i)=>{const tr=document.createElement('tr');
+    const stt=r.status||'pending';
+    tr.innerHTML=`<td>${i}</td><td>${esc(r.title||'')}</td><td>${esc(r.artist||'')}</td>
+    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">${esc(r.source||'')}</td>
+    <td><span class="tag ${stt}">${stt}</span></td>
+    <td><button class="btn red" style="padding:4px 10px" onclick="removeSong(${i})">✕</button></td>`;
+    tb.appendChild(tr);});
+}
+function removeSong(i){api('/api/remove_songs','POST',{indices:[i]}).then(refreshPl)}
+function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// AI chat
+function sendChat(){
+  const input=document.getElementById('chatmsg');const text=input.value.trim();if(!text)return;
+  input.value='';addMsg('user',text);
+  fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+TOKEN()},body:JSON.stringify({message:text})})
+  .then(r=>r.body.getReader()).then(reader=>{
+    const dec=new TextDecoder();let buf='';
+    function pump(){return reader.read().then(({done,value})=>{
+      if(done)return;buf+=dec.decode(value,{stream:true});
+      let idx;while((idx=buf.indexOf('\n\n'))>=0){const chunk=buf.slice(0,idx);buf=buf.slice(idx+2);
+        for(const line of chunk.split('\n')){if(line.startsWith('data: ')){try{const ev=JSON.parse(line.slice(6));handleEv(ev);}catch(e){}}}}
+      return pump();});}
+    return pump();
+  }).catch(e=>addMsg('tool','connection issue: '+e));
+  loadWorkspace();
+}
+function handleEv(ev){
+  if(ev.type==='text'){addMsg('bot',ev.content);}
+  else if(ev.type==='tool'){addMsg('tool','⚙ '+(ev.name||'tool')+(ev.args?(' '+JSON.stringify(ev.args)):''));loadWorkspace();refreshPl();poll();}
+  else if(ev.type==='error'){addMsg('err',ev.content);}
+}
+function addMsg(role,text){const log=document.getElementById('chatlog');
+  const d=document.createElement('div');d.className='msg '+role;d.textContent=text;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;}
+function resetAgent(){api('/api/ai/reset','POST').then(()=>{document.getElementById('chatlog').innerHTML='';addMsg('bot','Agent reset. How can I help?')})}
+function setAiKey(){const k=document.getElementById('aikey').value.trim();
+  api('/api/ai/key','POST',{api_key:k}).then(r=>{document.getElementById('aikey_status').textContent=r.set?'✓ key saved':'saved (empty)';})}
+async function loadWorkspace(){
+  try{const j=await api('/api/ai/workspace');const t=document.getElementById('wstree');t.innerHTML='';
+    (j.entries||[]).forEach(e=>{const d=document.createElement('div');d.className='file';
+      d.innerHTML=`<span class="nm">${e.type==='dir'?'📁':'📄'} ${esc(e.name)}</span><span class="sz">${e.type==='file'?hb(e.size):''}</span>`;
+      d.onclick=()=>openFile(e.name);t.appendChild(d);});
+  }catch(e){}
+}
+async function openFile(name){
+  const j=await api('/api/ai/read?path='+encodeURIComponent(name));
+  const fv=document.getElementById('fileview');fv.style.display='block';
+  fv.innerHTML=`<div class="head" style="border:none;padding:0 0 6px"><b>${esc(name)}</b><span class="muted" onclick="document.getElementById('fileview').style.display='none'">✕</span></div><pre>${esc(j.content||'')}</pre>`;
+  document.getElementById('wstree').style.display='none';
+}
+function toast(m){console.log(m)}
+let ini=0;
+async function init(){
+  // pre-auth hint
+  if(!localStorage.getItem('streamai_token'))showAuth();
+  poll();refreshPl();
+  setInterval(poll,3000);setInterval(refreshPl,8000);setInterval(loadLog,5000);
+  setTimeout(fillSettings,800);
+}
+init();
+</script>
+</body>
+</html>
