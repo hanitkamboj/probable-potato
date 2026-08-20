@@ -17,7 +17,7 @@ dashboard, and an OpenRouter-powered AI agent that can act on your behalf.
 | 🎵 **Full-song audio** | Downloads the **entire** track via **spotDL / yt-dlp** — never previews/clips. |
 | 🖼️ **Artwork + metadata** | Fetched automatically after audio, all in **parallel** (uses every core). |
 | 📺 **Live video by logic, not rendering** | One still "scene" JPG per song (blurred-200% moving background + centred artwork + song/artist text). ffmpeg turns them into a **real-time** feed with Ken-Burns motion and **fade in/out** on every song switch — pushed live to YouTube. No long video is ever pre-rendered. |
-| 🚀 **Maxes out hardware** | Parallel download workers + scene baking across cores; NVENC on the T4 GPU (libx264 fallback); `-threads 0` for ffmpeg. |
+| 🚀 **Maxes out hardware** | Parallel download workers + scene baking across cores; **auto GPU→CPU encoder fallback** (h264_nvenc on a T4, libx264 otherwise); `-threads 0` for ffmpeg. |
 | 🌐 **Public admin dashboard** | Paste your **stream key**, watch **download stats (X / Y)**, edit settings, **upload a playlist CSV**, control the stream — from anywhere via a share link. |
 | 🤖 **AI agent** | `openrouter/free` brain with **agentic tool-calling**: edit files, run shell, manage the playlist/CSV, and control the stream — plus a file-**workspace side panel** and live chat. |
 
@@ -106,7 +106,7 @@ Key options:
 | `stream.video_bitrate_k` | `3000` | kbps |
 | `stream.seg_duration_s` | `45` | seconds per song |
 | `stream.fade_s` | `0.8` | fade in/out on switches |
-| `stream.use_gpu_encoder` | `true` | `h264_nvenc` on T4, else libx264 |
+| `stream.use_gpu_encoder` | `true` | use h264_nvenc if a GPU is present, **auto-fall back to libx264 (CPU)** otherwise |
 | `scene.blur` | `200` | background blur % (artwork stretched) |
 | `downloads.workers` | `6` | parallel downloads |
 | `downloads.source` | `spotdl` | `spotdl` or `ytdlp` |

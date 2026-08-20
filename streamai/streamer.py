@@ -35,6 +35,7 @@ _state = {
     "started_at": None,
     "last_error": "",
     "cmd": "",
+    "encoder": "auto",
 }
 _lock = threading.Lock()
 _proc: subprocess.Popen | None = None
@@ -60,6 +61,33 @@ def _has_encoder(name: str) -> bool:
         return f" {name} " in out or name in out
     except Exception:
         return False
+
+
+def _gpu_available() -> bool:
+    """Detect a usable NVIDIA GPU (for NVENC) — absent on CPU-only machines."""
+    try:
+        import subprocess as sp
+        if shutil.which("nvidia-smi"):
+            p = sp.run(["nvidia-smi", "-L"], capture_output=True, text=True)
+            if p.returncode == 0 and p.stdout.strip():
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def pick_encoder(settings) -> tuple[str, str]:
+    """Choose the best video encoder with automatic GPU->CPU fallback.
+
+    Returns ``(encoder_name, label)``. Uses h264_nvenc when a GPU is present
+    and the encoder exists, otherwise falls back to libx264 (CPU, uses every
+    core via ``-threads 0``).
+    """
+    if settings["stream"].get("use_gpu_encoder", True) and _gpu_available() and _has_encoder("h264_nvenc"):
+        return "h264_nvenc", "h264_nvenc (GPU)"
+    if _has_encoder("libx264"):
+        return "libx264", "libx264 (CPU)"
+    return "libx264", "libx264 (CPU)"
 
 
 def _ffmpeg_available() -> bool:
@@ -104,10 +132,10 @@ def _build_cmd(scenes, settings) -> list[str]:
     cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
     cmd += ["-filter_complex", _build_graph(scenes, settings)]
     cmd += ["-map", "[out]", "-map", f"{len(scenes)}:a"]
-    cmd += ["-c:v", "libx264"]
-    use_nvenc = settings["stream"]["use_gpu_encoder"] and _has_encoder("h264_nvenc")
-    if use_nvenc:
-        cmd[-1] = "h264_nvenc"
+    enc, enc_label = pick_encoder(settings)
+    log.info("encoder selected: %s", enc_label)
+    cmd += ["-c:v", enc]
+    if enc == "h264_nvenc":
         cmd += ["-preset", "p4", "-tune", "hq", "-rc", "vbr"]
     else:
         cmd += ["-preset", "veryfast", "-tune", "zerolatency"]
@@ -119,7 +147,7 @@ def _build_cmd(scenes, settings) -> list[str]:
         "-c:a", "aac", "-b:a", f"{ab}k", "-ar", "44100",
         "-f", "flv", f"{url}/{key}",
     ]
-    return cmd, use_nvenc
+    return cmd, enc_label
 
 
 def _run_stream(cmd: list[str]):
@@ -164,9 +192,8 @@ def _monitor_loop(scenes, settings):
                 _state["started_at"] = time.time()
                 _state["last_error"] = ""
             try:
-                cmd, nvenc = _build_cmd(scenes, settings)
-                log.info("encoder=%s", "h264_nvenc" if nvenc else "libx264")
-                _set(playlist_size=len(scenes), playing=len(scenes))
+                cmd, enc_label = _build_cmd(scenes, settings)
+                _set(encoder=enc_label, playlist_size=len(scenes), playing=len(scenes))
                 _run_stream(cmd)
             except Exception as e:  # noqa: BLE001
                 _set(running=False, last_error=str(e))

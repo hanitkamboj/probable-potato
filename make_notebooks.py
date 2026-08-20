@@ -2,6 +2,7 @@
 import json
 
 GIT_REPO = "https://github.com/hanitkamboj/probable-potato.git"
+GIT_BRANCH = "arena/01a01d8c-probable-potato"
 
 intro_md = """# 🎬 StreamAI — Live YouTube Studio
 
@@ -30,7 +31,7 @@ def sh(c, **kw):
     print("$", c); subprocess.run(c, shell=True, check=False, **kw)
 
 os.makedirs("streamai-repo", exist_ok=True)
-sh("git clone %s streamai-repo 2>/dev/null || (cd streamai-repo && git pull)" % GIT_REPO)
+sh("git clone -b @@BRANCH@@ @@REPO@@ streamai-repo 2>/dev/null || (cd streamai-repo && git pull)")
 sys.path.insert(0, os.path.join(os.getcwd(), "streamai-repo"))
 
 # Optional: set your OpenRouter key here (get one at openrouter.ai).
@@ -39,7 +40,7 @@ os.environ.setdefault("OPENROUTER_API_KEY", "")
 
 from streamai.main import setup
 setup()   # installs spotdl, yt-dlp, gradio, pillow, flask, requests
-print("✅ setup done")"""
+print("setup done")""".replace("@@REPO@@", GIT_REPO).replace("@@BRANCH@@", GIT_BRANCH)
 
 run_admin_code = """# 2) Launch the public admin dashboard
 #   • Run this, wait ~30s, then open the printed PUBLIC URL (Gradio share link).

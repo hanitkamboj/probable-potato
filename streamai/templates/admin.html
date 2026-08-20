@@ -141,6 +141,7 @@
       <div class="card"><h3>Stream controls</h3>
         <div class="status-row"><span class="dot" id="sdot2"></span><span class="big" id="stxt2">stopped</span></div>
         <div class="dim" id="serr2"></div>
+        <div class="dim">encoder: <span id="senc">auto</span></div>
         <div class="row" style="margin-top:10px">
           <button class="btn green" onclick="api('/api/stream/start')">Start</button>
           <button class="btn red" onclick="api('/api/stream/stop')">Stop</button>
@@ -230,6 +231,7 @@ async function poll(){
   document.getElementById('serr').textContent=s.last_error||'';
   document.getElementById('serr2').textContent=s.last_error||'';
   document.getElementById('scmd').textContent=s.cmd||'';
+  document.getElementById('senc').textContent=s.encoder||'auto';
   document.getElementById('songcount').textContent=st.playlist_count||0;
   document.getElementById('scenecount').textContent=st.scenes_count||0;
   document.getElementById('cpuc').textContent=st.cpu||0;
